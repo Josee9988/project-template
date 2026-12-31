@@ -34,6 +34,30 @@ center() {
   echo -e "\n${BBLUE}$(printf '%*.*s %s %*.*s\n' 0 "$(((term_width - 2 - ${#1}) / 2))" "$padding" "$1" 0 "$(((term_width - 1 - ${#1}) / 2))" "$padding")${NC}\n"
 }
 
+# Function that obtains the username and the project name from a git remote URL.
+# Supports HTTPS (https://host/user/project.git), SSH (ssh://git@host/user/project.git) and SCP-like (git@host:user/project.git)
+parseRemoteUrl() {
+  local url="${1%/}"
+  url="${url%.git}"
+  NEW_USERNAME=""
+  PROJECT_NAME=""
+  if [[ "$url" == */* ]]; then # without a remote, git returns only its name (origin)
+    PROJECT_NAME="${url##*/}"
+    url="${url%/*}"
+    NEW_USERNAME="${url##*[:/]}"
+  fi
+}
+
+# Function that replaces a text in a file, or in all the files of a folder: replaceInFiles path old_text new_text
+# 'sed -i' with a backup suffix is the only syntax that works with both GNU (Linux) and BSD (macOS) sed.
+replaceInFiles() {
+  local backup_suffix=".setup_template_backup" old_text new_text
+  old_text="$(printf '%s' "$2" | sed 's|[][\\/.*^$]|\\&|g')" # escape the special characters of the pattern
+  new_text="$(printf '%s' "$3" | sed 's|[\\/&]|\\&|g')"     # escape the special characters of the replacement
+  LC_ALL=C find "$1" -type f ! -name "*$backup_suffix" -exec sed -i"$backup_suffix" "s/${old_text}/${new_text}/g" {} + || return 1
+  find "$1" "$1$backup_suffix" -type f -name "*$backup_suffix" -exec rm -f {} + 2>/dev/null || : # remove the backups
+}
+
 # Function that displays the error texts in case the project's tests fails.
 displayTestErrorTexts() {
   echo -e "${RED}X ERROR: The tests failed!${NC}. Please, make sure that you are running this script with its original scaffolding (folder/file) structure without any modification.${NC}"
@@ -75,23 +99,25 @@ displayHelpTexts() { # (it will manually detect your git data and prompt for the
 
 # Function that writes and parses variables to write the new generated README.md file
 writeREADME() {
-  PROJECT_NAME_PARSED=${PROJECT_NAME/-/ }
-  bash -c "NEW_USERNAME='NEW_USERNAME' PROJECT_NAME='PROJECT_NAME' PROJECT_TYPE='PROJECT_TYPE'; cat << EOF > README.md
+  local badge_text="$NEW_USERNAME/$PROJECT_NAME"
+  badge_text="${badge_text//_/__}" # shields.io needs the underscores and dashes to be doubled
+  badge_text="${badge_text//-/--}"
+  cat <<EOF >README.md
 <!-- markdownlint-disable MD032 MD033-->
 <!-- Write your README.md file. Build something amazing! This README.md template can guide you to build your project documentation, but feel free to modify it as you wish 🥰 -->
 # 🔥 **$NEW_USERNAME/$PROJECT_NAME**
 
-<div align=\"center\">
+<div align="center">
   <!-- Change your logo -->
-  <a href=\"https://github.com/$NEW_USERNAME/$PROJECT_NAME\">
-    <img width=\"100%\" src=\"https://i.imgur.com/SVvgxJF.png\" alt=\"@$NEW_USERNAME/$PROJECT_NAME's logo\">
+  <a href="https://github.com/$NEW_USERNAME/$PROJECT_NAME">
+    <img width="100%" src="https://i.imgur.com/SVvgxJF.png" alt="@$NEW_USERNAME/$PROJECT_NAME's logo">
   </a>
   <br>
-  <a href=\"https://github.com/$NEW_USERNAME/$PROJECT_NAME/issues\">
-    <img src=\"https://img.shields.io/github/issues/$NEW_USERNAME/$PROJECT_NAME?color=0088ff&style=for-the-badge&logo=github\" alt=\"$NEW_USERNAME/$PROJECT_NAME's issues\"/>
+  <a href="https://github.com/$NEW_USERNAME/$PROJECT_NAME/issues">
+    <img src="https://img.shields.io/github/issues/$NEW_USERNAME/$PROJECT_NAME?color=0088ff&style=for-the-badge&logo=github" alt="$NEW_USERNAME/$PROJECT_NAME's issues"/>
   </a>
-  <a href=\"https://github.com/$NEW_USERNAME/$PROJECT_NAME/pulls\">
-    <img src=\"https://img.shields.io/github/issues-pr/$NEW_USERNAME/$PROJECT_NAME?color=0088ff&style=for-the-badge&logo=github\"  alt=\"$NEW_USERNAME/$PROJECT_NAME's pull requests\"/>
+  <a href="https://github.com/$NEW_USERNAME/$PROJECT_NAME/pulls">
+    <img src="https://img.shields.io/github/issues-pr/$NEW_USERNAME/$PROJECT_NAME?color=0088ff&style=for-the-badge&logo=github"  alt="$NEW_USERNAME/$PROJECT_NAME's pull requests"/>
   </a>
 </div>
 
@@ -136,8 +162,8 @@ writeREADME() {
 ## 🍰 **Supporters and donators**
 
 <!-- Change your small logo -->
-<a href=\"https://github.com/$NEW_USERNAME/$PROJECT_NAME_PARSED\">
-  <img alt=\"@$NEW_USERNAME/$PROJECT_NAME_PARSED's brand logo without text\" align=\"right\" src=\"https://i.imgur.com/3qK1sie.png\" width=\"18%\" />
+<a href="https://github.com/$NEW_USERNAME/$PROJECT_NAME">
+  <img alt="@$NEW_USERNAME/$PROJECT_NAME's brand logo without text" align="right" src="https://i.imgur.com/3qK1sie.png" width="18%" />
 </a>
 
 
@@ -145,8 +171,8 @@ We are currently looking for new donators to help and maintain this project! ❤
 
 By donating, you will help the development of this project, and *you will be featured in this $PROJECT_NAME's README.md*, so everyone can see your kindness and visit your content ⭐.
 
-<a href=\"https://github.com/sponsors/$NEW_USERNAME\"> <!-- MODIFY THIS LINK TO YOUR MAIN DONATING SITE IF YOU ARE NOT IN THE GITHUB SPONSORS PROGRAM -->
-  <img src=\"https://img.shields.io/badge/Sponsor-$NEW_USERNAME/$PROJECT_NAME_PARSED-blue?logo=github-sponsors&style=for-the-badge&color=red\">
+<a href="https://github.com/sponsors/$NEW_USERNAME"> <!-- MODIFY THIS LINK TO YOUR MAIN DONATING SITE IF YOU ARE NOT IN THE GITHUB SPONSORS PROGRAM -->
+  <img src="https://img.shields.io/badge/Sponsor-$badge_text-blue?logo=github-sponsors&style=for-the-badge&color=red">
 </a>
 
 <!-- LINK TO YOUR DONATING PAGES HERE -->
@@ -178,24 +204,25 @@ Enjoy! 😃
 
 ## ⚖️📝 **License and Changelog**
 
-See the license in the '**[LICENSE](LICENSE)**' file.
+<!-- Add your own LICENSE file (https://choosealicense.com can help you) and uncomment the next line -->
+<!-- See the license in the '**[LICENSE](LICENSE)**' file. -->
 
 Watch the changes in the '**[CHANGELOG.md](CHANGELOG.md)**' file.
 
 ---
 
 _Made with a lot of ❤️❤️ by **[@$NEW_USERNAME](https://github.com/$NEW_USERNAME)**_
-EOF"
+EOF
 }
 
 # Function that writes and parses variables to write the new generated CHANGELOG.md file
 writeCHANGELOG() {
   ACTUAL_DATE=$(date '+%Y-%m-%d')
-  bash -c "PROJECT_NAME='PROJECT_NAME' PROJECT_TYPE='PROJECT_TYPE' ACTUAL_DATE='ACTUAL_DATE'; cat << EOF > CHANGELOG.md
+  cat <<EOF >CHANGELOG.md
 <!-- markdownlint-disable MD024-->
 # **Change Log** 📜📝
 
-All notable changes to the \"**$PROJECT_NAME**\" $PROJECT_TYPE will be documented in this file.
+All notable changes to the "**$PROJECT_NAME**" $PROJECT_TYPE will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -206,5 +233,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 ### Added
 
 * The basic project structure from **[josee9988/project-template](https://github.com/Josee9988/project-template)**.
-EOF"
+EOF
 }

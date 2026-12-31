@@ -22,12 +22,7 @@ MAIL="FAKE_EMAIL_TESTS"
 TYPE="FAKE_TYPE_TESTS"
 
 oneTimeSetUp() {
-    cp -r ./* $TESTS_TRASH_DIR --copy-content 2>/dev/null || :
-    cp -r .github/ $TESTS_TRASH_DIR --copy-contents
-    cp -r bin/ $TESTS_TRASH_DIR --copy-contents
-    cp .gitignore $TESTS_TRASH_DIR --copy-contents
-    rm -r $TESTS_TRASH_DIR/tests/ 2>/dev/null || :
-    rm -r $TESTS_TRASH_DIR/.git/ 2>/dev/null || :
+    cp -R .github .gitignore bin CHANGELOG.md LICENSE README.md SETUP_TEMPLATE.sh $TESTS_TRASH_DIR
     cd $TESTS_TRASH_DIR || exit
     bash SETUP_TEMPLATE.sh --username=$USERNAME --projectName=$NAME --email=$MAIL --projectType=$TYPE --omit-commit --omit-verification --omit-test-check >/dev/null # run the setup script
 }

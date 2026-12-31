@@ -20,6 +20,10 @@
 
 * Test suite for testing the project scaffolding after executing the SETUP_TEMPLATE script.
 
+### The *tests/setup_robustness_test.sh*
+
+* Test suite for testing the remote URL detection, special characters in the data, invalid arguments and the generated commit.
+
 ### The *tests/TESTS_RUNNER.sh*
 
 * Main test script that will call all the individual unitary tests. Exit code 1 means an error in one or more tests was found; otherwise, the exit code will be 0.

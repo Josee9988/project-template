@@ -21,7 +21,7 @@ GREEN='\033[1;32m'
 NC='\033[0m' # No Color
 TESTS_TRASH_DIR="tests/.ignore.tests_trash/"
 TEMP_TEST_OUTPUT=".ignore.test_runner_output.txt"
-declare -a test_files=("tests/project_scaffolding_test.sh" "tests/custom_data_test.sh" "tests/argument_help_parser.sh") # all the tests
+declare -a test_files=("tests/project_scaffolding_test.sh" "tests/custom_data_test.sh" "tests/argument_help_parser.sh" "tests/setup_robustness_test.sh") # all the tests
 
 center() {
     term_width="$(tput cols)"
@@ -29,14 +29,14 @@ center() {
     echo -e "\n${LGREEN}$(printf '%*.*s %s %*.*s\n' 0 "$(((term_width - 2 - ${#1}) / 2))" "$padding" "$1" 0 "$(((term_width - 1 - ${#1}) / 2))" "$padding")${NC}"
 }
 
-rm -r $TESTS_TRASH_DIR 2>/dev/null || : # remove any possible old test run trash files
+rm -rf $TESTS_TRASH_DIR 2>/dev/null || : # remove any possible old test run trash files
 
 # run all the tests
 for file in "${test_files[@]}"; do
     mkdir -p tests/.ignore.tests_trash # create the files where the tests will attack upon
     center "TEST: running test ./$file"
     ./"$file" | tee -a $TEMP_TEST_OUTPUT # run the test
-    rm -r $TESTS_TRASH_DIR               # remove the previously created files
+    rm -rf $TESTS_TRASH_DIR              # remove the previously created files
 done
 
 if grep -q "FAILED" "$TEMP_TEST_OUTPUT"; then # if when running the tests any error was found

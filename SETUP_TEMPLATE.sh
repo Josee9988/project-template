@@ -22,10 +22,7 @@
 # MAIL:          jgracia9988@gmail.com
 #~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#~#
 
-RED='\033[1;31m'                                     # color red
-NAME_AND_PROJECT_UNPARSED=$(git ls-remote --get-url) # READ GITHUB USERNAME AND GITHUB PROJECT NAME
-NEW_USERNAME=$(echo "$NAME_AND_PROJECT_UNPARSED" | cut -d':' -f 2 | cut -d'/' -f 1)
-PROJECT_NAME=$(echo "$NAME_AND_PROJECT_UNPARSED" | cut -d'/' -f 2 | cut -d'.' -f 1)
+RED='\033[1;31m' # color red
 NEW_EMAIL=$(git config user.email)
 TEMP_TEST_OUTPUT=".ignore.test_output.txt"
 PROJECT_TYPE="repository" # default value if not specified
@@ -43,6 +40,8 @@ else
   # shellcheck source=bin/FUNCTION_HELPERS.sh disable=SC1091
   source $FILE_FUNCTION_HELPERS || exit 1 # obtain some global functions and variables, if the file isn't found exit
 fi
+
+parseRemoteUrl "$(git ls-remote --get-url 2>/dev/null)" # READ GITHUB USERNAME AND GITHUB PROJECT NAME
 
 # PARSE THE ARGUMENTS
 for i in "$@"; do
@@ -94,10 +93,17 @@ for i in "$@"; do
     shift # past argument with no value
     ;;
   *) # unknown option
-    echo -e "${RED}X Unknown option:${NC} '${i}', type the flag '${BBLUE}--help${NC}' to view all the options and flags."
+    echo -e "${RED}X Unknown option:${NC} '${i}', type the flag '${BBLUE}--help${NC}' to view all the options and flags." >&2
+    exit 1 # do not modify anything if the user's intention is not clear
     ;;
   esac
 done
+
+if [ -z "$NEW_USERNAME" ] || [ -z "$PROJECT_NAME" ] || [ -z "$NEW_EMAIL" ]; then # if any data is missing
+  echo -e "${RED}X Could not detect all your data:${NC} username \"${NEW_USERNAME}\", project name \"${PROJECT_NAME}\", email \"${NEW_EMAIL}\"." >&2
+  echo -e "Please specify the missing data with the arguments '${BBLUE}--username=${NC}', '${BBLUE}--projectName=${NC}' and '${BBLUE}--email=${NC}'." >&2
+  exit 1
+fi
 
 echo -e "Thanks for using ${GREEN}@Josee9988/project-template${NC}"
 echo -e "Read all the documentation carefully before you continue executing this script: ${UPURPLE}https://github.com/Josee9988/project-template${NC}\n"
@@ -126,10 +132,13 @@ y | Y)
   center "Setting everything up for you ;)"
 
   # replace the username and email
-  find .github/ -type f -name "*" -print0 | xargs -0 sed -i "s/Josee9988/${NEW_USERNAME}/g"
-  find .github/ -type f -name "*" -print0 | xargs -0 sed -i "s/jgracia9988@gmail.com/${NEW_EMAIL}/g"
-  find .github/ -type f -name "*" -print0 | xargs -0 sed -i "s/project-template/${PROJECT_NAME}/g"
-  find .gitignore -type f -name "*" -print0 | xargs -0 sed -i "s/Josee9988\/project-template/${NEW_USERNAME}\/${PROJECT_NAME}/g"
+  if ! replaceInFiles .github/ "Josee9988" "$NEW_USERNAME" ||
+    ! replaceInFiles .github/ "jgracia9988@gmail.com" "$NEW_EMAIL" ||
+    ! replaceInFiles .github/ "project-template" "$PROJECT_NAME" ||
+    ! replaceInFiles .gitignore "Josee9988/project-template" "${NEW_USERNAME}/${PROJECT_NAME}"; then
+    echo -e "${RED}X Could not customize the files with your data.${NC} No files were removed." >&2
+    exit 1
+  fi
 
   rm LICENSE 2>/dev/null || :                                 # remove the license
   rm -r bin/ 2>/dev/null || :                                 # remove the bin folder
@@ -139,6 +148,9 @@ y | Y)
   writeCHANGELOG                                              # write the basic structure of the CHANGELOG.md
   echo -e "# add your own funding links" >.github/FUNDING.yml # remove author's custom funding links
 
+  # self remove this script (before the commit, so the removal is also committed)
+  rm -- "$0" 2>/dev/null || :
+
   if [ $will_omit_commit = false ]; then                                                  # if the ignore option for tests has been specified
     git add CHANGELOG.md README.md .gitignore .github SETUP_TEMPLATE.sh LICENSE bin tests # commit the new files
     git -c color.status=always status | less -REX                                         # show git status with colours
@@ -146,9 +158,6 @@ y | Y)
     git commit -m "📝 Set up '@Josee9988/project-template' template: Personalized files by executing the SETUP_TEMPLATE.sh script.🚀"
     echo -e "\nRemember to review every file and customize it as you like.\nYou are ready to start your brand new awesome project🚀🚀." else
   fi
-
-  # self remove this script
-  rm -- "$0" 2>/dev/null || :
   ;;
 n | N)
   echo -e "\nIf your username, project name or email were NOT right, you can manually change them. Read how to do it with the script's help: ${UPURPLE}bash SETUP_TEMPLATE.sh --help${NC}\n"

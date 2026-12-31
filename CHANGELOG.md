@@ -7,6 +7,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 
 ---
 
+## [**Unreleased**]
+
+### Added
+
+* Tests for the remote URL detection, special characters in the data, unknown arguments and the generated commit.
+
+### Changed
+
+* The script now stops without modifying anything if it receives an unknown argument, or if the username, project name or email are missing.
+
+### Fixed
+
+* The username and project name are now detected with HTTPS and 'ssh://' remotes, and with project names that contain dots.
+* The removal of 'SETUP_TEMPLATE.sh' is now included in the generated commit.
+* Broken links in the generated README.md for project names with dashes, and the link to the removed LICENSE file.
+* The data given by the user is no longer executed as shell code, and special characters no longer break the replacements.
+* Replaced the options of 'sed' and 'cp' that only work with the GNU versions, so the script can work on macOS.
+
 ## [**1.11.9**] - 2022-10-03
 
 ### Fixed
